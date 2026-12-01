@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CRM – Taskeye (Prototype)</title>
+<style>
+  :root{
+    --navy:#061a47; --navy-active:#1b45c4; --header:#24409b; --page:#ececec;
+    --col:#eef2f8; --text:#1f2a44; --muted:#6b7590; --line:#d9dfec; --primary:#1739b0;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;height:100dvh}
+  body{font-family:"Open Sans","Segoe UI",Roboto,Arial,sans-serif;font-size:12px;color:var(--text);background:var(--page);display:flex;overflow:hidden;-webkit-tap-highlight-color:transparent}
+  button{font-family:inherit;cursor:pointer}
+  input,select,textarea{font-family:inherit;font-size:12px;color:var(--text)}
+
+  /* Sidebar */
+  .side{width:48px;background:var(--navy);display:flex;flex-direction:column;align-items:center;flex-shrink:0;color:#fff}
+  .logo{width:40px;height:40px;border-radius:50%;background:#000;margin:3px 0 8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:9.5px;letter-spacing:.2px}
+  .side-top{display:flex;gap:10px;margin:6px 0 10px;opacity:.95}
+  .nav{width:48px;height:42px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:7.5px;color:#fff;background:none;border:0}
+  .nav svg{width:15px;height:15px;stroke:#fff;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  .nav.active{background:var(--navy-active)}
+  .spacer{flex:1}
+
+  /* Main */
+  .main{flex:1;display:flex;flex-direction:column;padding:5px 5px 5px 5px;min-width:0;position:relative}
+  .hdr{height:22px;background:var(--header);color:#fff;display:flex;align-items:center;padding:0 6px 0 7px;flex-shrink:0}
+  .hdr h1{font-size:11px;font-weight:600;flex:1}
+  .hbtn{background:none;border:0;color:#fff;display:flex;align-items:center;justify-content:center;width:22px;height:22px;position:relative}
+  .hbtn svg{width:12px;height:12px;stroke:#fff;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .hbtn.on::after{content:"";position:absolute;left:4px;right:4px;bottom:1px;height:1.5px;background:#fff}
+  .newbtn{background:#fff;color:var(--header);border:0;border-radius:2px;font-size:10px;font-weight:700;padding:3px 8px;margin-right:6px}
+  .newbtn:hover{background:#e7ecfb}
+  .badge{background:#ffb703;color:#222;font-size:8px;border-radius:8px;padding:0 5px;margin-left:6px;font-weight:700}
+
+  .demo{display:flex;align-items:center;gap:8px;padding:3px 8px;background:#fff8e1;border:1px dashed #e0b84a;color:#7a5b00;font-size:10px;margin-top:4px;flex-shrink:0}
+  .demo select{font-size:10px;padding:1px 3px;border:1px solid #e0b84a;background:#fff}
+  .demo .rt{margin-left:auto;color:#a38a3a}
+
+  .stage-wrap{flex:1;display:flex;flex-direction:column;min-height:0;position:relative;background:#fff;margin-top:5px}
+
+  /* KPI Strip (native Taskeye design system) */
+  .kpi-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:6px 6px 5px;background:#fafbfe;border-bottom:1px solid var(--line);flex-shrink:0}
+  .kpi-card{background:#fff;border:1px solid var(--line);border-left:3px solid var(--kc,var(--primary));border-radius:3px;padding:5px 9px;display:flex;flex-direction:column;gap:2px;min-width:0;box-shadow:0 1px 1px rgba(20,35,80,.04)}
+  .kpi-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
+  .kpi-lbl{font-size:10px;font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kpi-fx{font-size:9px;color:var(--primary);background:#e8edf9;border-radius:2px;padding:0 4px;font-weight:600;flex-shrink:0;cursor:help}
+  .kpi-bot{display:flex;align-items:baseline;justify-content:space-between;gap:6px}
+  .kpi-val{font-size:14px;font-weight:700;color:var(--kv,var(--text));letter-spacing:-.2px;white-space:nowrap}
+  .kpi-sub{font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  @media (max-width:760px){.kpi-strip{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+  .board{flex:1;display:flex;gap:4px;overflow-x:auto;overflow-y:hidden;padding:5px;background:#fff;min-height:0}
+  .colm{flex:1 0 255px;background:var(--col);display:flex;flex-direction:column;min-height:0;border-radius:2px;border-top:3px solid var(--sc);transition:background .15s}
+  .colm.over{background:#dde6fb;outline:2px dashed #6b8de8;outline-offset:-3px}
+  .ch{display:flex;align-items:center;gap:6px;padding:9px 8px 7px;font-weight:700;font-size:11px;flex-shrink:0}
+  .colm.is-deals .ch{padding-bottom:4px}
+  .ch-meta{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 8px 6px 21px;margin-bottom:4px;border-bottom:1px solid #dde3f0;font-size:10.5px;color:var(--muted);flex-shrink:0}
+  .ch-sum{font-weight:700;color:var(--text)}
+  .ch-prob{font-weight:600;color:var(--muted);white-space:nowrap}
+  .dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+  .ch .nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cnt{font-size:10px;font-weight:700;border-radius:9px;padding:0 7px;min-width:20px;text-align:center;line-height:16px}
+  .addc{width:18px;height:18px;border-radius:3px;border:1px solid var(--line);background:#fff;color:var(--primary);font-size:14px;line-height:15px;display:flex;align-items:center;justify-content:center}
+  .addc:hover{background:var(--primary);color:#fff}
+  .cards{flex:1;overflow-y:auto;padding:2px 6px 8px;display:flex;flex-direction:column;gap:6px}
+  .empty{color:#9aa3bd;text-align:center;font-size:11px;padding:18px 6px;border:1px dashed #cfd7ea;border-radius:4px;background:rgba(255,255,255,.4)}
+  .empty.noadd{border:0;background:none}
+
+  .card{background:#fff;border-radius:4px;padding:8px 9px 7px 11px;box-shadow:0 1px 2px rgba(20,35,80,.12);cursor:pointer;position:relative}
+  .card:hover{box-shadow:0 2px 7px rgba(20,35,80,.22)}
+  .card.drag{opacity:.4}
+  .card.nodrag{cursor:pointer}
+  .ct{font-weight:700;font-size:12px;line-height:1.3;margin-bottom:4px;word-break:break-word}
+  .cr{display:flex;align-items:center;gap:5px;color:var(--muted);font-size:11px;line-height:1.5}
+  .cr b{color:var(--text);font-weight:600}
+  .cr svg{width:11px;height:11px;stroke:#8a93ad;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+  .cf{display:flex;align-items:center;gap:6px;margin-top:6px}
+  .cf .sp{flex:1}
+  .chip{font-size:9.5px;font-weight:700;border-radius:9px;padding:1px 7px}
+  .p-High{background:#fde4e4;color:#c0292f}.p-Medium{background:#fff1d6;color:#a86a00}.p-Low{background:#dff5e6;color:#1d7d43}
+  .t-chip{background:#e8edf9;color:#3c4f8a}
+  .av{width:20px;height:20px;border-radius:50%;background:var(--header);color:#fff;font-size:8.5px;font-weight:700;display:flex;align-items:center;justify-content:center}
+  .av.none{background:#c8cfe2}
+
+  /* search bar */
+  .sbar{height:32px;background:#fff;border-top:1px solid #f0f0f0;display:flex;align-items:center;justify-content:center;gap:6px;flex-shrink:0;position:relative}
+  .sbar input{width:260px;border:0;border-bottom:1px solid #aab3cc;outline:0;padding:3px 2px;font-size:11px}
+  .sbar input:focus{border-bottom-color:var(--primary)}
+  .sbar svg{width:13px;height:13px;stroke:var(--primary);fill:none;stroke-width:2;stroke-linecap:round}
+  .sbar .res{position:absolute;right:12px;color:var(--muted);font-size:10px}
+  .sbar .hint{color:#6b7590;font-size:10.5px}
+  .sbar .addb{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:24px;height:24px;border:0;background:none;color:var(--primary);font-size:22px;line-height:22px;font-weight:300;border-radius:3px}
+  .sbar .addb:hover{background:#e7ecfb}
+
+  /* overlay + filter panel (reference style) */
+  .ovl{position:absolute;inset:0;background:rgba(40,40,40,.62);display:none;z-index:20}
+  .ovl.show{display:block}
+  .fp{position:absolute;top:0;right:0;bottom:0;width:290px;background:#f4f4f4;padding:8px;display:flex;flex-direction:column;gap:8px}
+  .fp label{display:block;font-size:10.5px;margin-bottom:2px;color:#111}
+  .fp select{width:100%;padding:3px 4px;border:1px solid #cfcfcf;background:#fff;font-size:11px;color:#1b3a9a}
+  .fp select:disabled{background:#ececec;color:#777}
+  .fp .note{font-size:10px;color:var(--muted);line-height:1.4}
+  .gen{margin-top:auto;background:var(--primary);color:#fff;border:0;padding:7px;font-size:11px;font-weight:600}
+  .gen:hover{background:#122d8c}
+
+  /* drawer */
+  .dov{position:fixed;inset:0;background:rgba(20,25,45,.25);display:none;z-index:40;justify-content:center;align-items:flex-start;padding-top:56px}
+  .dov.show{display:flex}
+  .drawer{width:520px;max-width:94%;max-height:calc(100vh - 80px);background:#fff;display:flex;flex-direction:column;box-shadow:0 4px 22px rgba(0,0,0,.35)}
+  .dh{background:var(--header);color:#fff;padding:0 8px 0 10px;height:30px;display:flex;align-items:center;font-weight:600;font-size:11.5px}
+  .dh span{flex:1}
+  .dh button{background:none;border:0;color:#fff;font-size:18px;line-height:1}
+  .db{flex:1;overflow:auto;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+  .fld label{display:block;font-size:11px;font-weight:600;margin-bottom:3px}
+  .fld label i{color:#d33;font-style:normal}
+  .fld input,.fld select,.fld textarea{width:100%;padding:5px 6px;border:1px solid #c8cfe2;border-radius:2px;background:#fff;outline:0}
+  .fld textarea{resize:vertical;min-height:54px}
+  .fld input:focus,.fld select:focus,.fld textarea:focus{border-color:var(--primary)}
+  .fld input:disabled,.fld select:disabled,.fld textarea:disabled{background:#f3f4f8;color:#555}
+  .fld.err input,.fld.err select{border-color:#d33;background:#fff6f6}
+  .fld .em{display:none;color:#d33;font-size:10px;margin-top:2px}
+  .fld.err .em{display:block}
+  .row2{display:flex;gap:6px}.row2 select{width:110px;flex-shrink:0}
+  .stg{display:flex;align-items:center;gap:6px}
+  .stg .dot{width:10px;height:10px}
+  .ro{background:#fff8e1;border:1px solid #f0d98a;color:#7a5b00;font-size:10.5px;padding:5px 8px;border-radius:2px}
+  .info{color:var(--muted);font-size:10.5px}
+  .df{border-top:1px solid var(--line);padding:9px 14px;display:flex;gap:8px;justify-content:flex-end;background:#fafbfe}
+  .btn{padding:6px 16px;border-radius:2px;font-size:11px;font-weight:600;border:1px solid var(--primary)}
+  .btn.p{background:var(--primary);color:#fff}.btn.p:hover{background:#122d8c}
+  .btn.s{background:#fff;color:var(--primary)}
+
+  .toast{position:fixed;bottom:44px;left:50%;transform:translateX(-50%) translateY(20px);background:#1f2a44;color:#fff;padding:7px 14px;border-radius:3px;font-size:11px;opacity:0;pointer-events:none;transition:all .25s;z-index:60}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  /* stage config popup */
+  .cfg-box{width:820px;max-width:95%;max-height:calc(100vh - 76px);background:#fff;display:flex;flex-direction:column;box-shadow:0 4px 22px rgba(0,0,0,.35)}
+  .cfg-tabs{display:flex;border-bottom:1px solid #d9dfec;background:#f7f8fb;padding:0 10px;gap:2px;flex-shrink:0}
+  .cfg-tab{background:none;border:0;border-bottom:2px solid transparent;padding:8px 14px;font-size:11px;font-weight:600;color:#4a5568}
+  .cfg-tab:hover{color:var(--primary)}
+  .cfg-tab.active{background:#fff;color:var(--primary);border-bottom-color:var(--primary)}
+  .cfg-body{flex:1;overflow:auto;padding:12px 14px;min-height:280px}
+  .cfg-tpl{max-width:420px;margin:24px auto;display:flex;flex-direction:column;gap:12px}
+  .cfg-trow{display:grid;grid-template-columns:120px 1fr;align-items:center;gap:10px}
+  .cfg-trow label{font-size:11px;font-weight:600;text-align:right;color:#222}
+  .cfg-trow label i{color:#d33;font-style:normal}
+  .cfg-trow input,.cfg-trow select{padding:5px 7px;border:1px solid #c8cfe2;border-radius:2px;background:#fff;outline:0;width:100%}
+  .cfg-trow input:focus,.cfg-trow select:focus{border-color:var(--primary)}
+  .cfg-trow select:disabled{background:#f0f2f7;color:#666}
+  .cfg-add{display:inline-flex;align-items:center;gap:5px;background:none;border:0;color:#1f2a44;font-size:11px;font-weight:600;margin-bottom:8px;padding:2px 4px}
+  .cfg-add:hover{color:var(--primary)}
+  .cfg-add b{font-size:15px;line-height:1;color:var(--primary)}
+  .cfg-tbl{width:100%;border-collapse:collapse;font-size:11px;border:1px solid #d9dfec}
+  .cfg-tbl th{background:#dfe2e8;color:#1f2a44;font-weight:600;padding:7px 8px;text-align:center;border-right:1px solid #cfd4de;border-bottom:1px solid #cfd4de}
+  .cfg-tbl th:last-child{border-right:0;width:44px}
+  .cfg-tbl th i{color:#d33;font-style:normal}
+  .cfg-tbl td{padding:5px 8px;border-bottom:1px dashed #d9dfec;text-align:center;vertical-align:middle}
+  .cfg-tbl input[type="number"]{width:100%;max-width:160px;text-align:center;padding:4px 6px;border:1px solid #d9dfec;border-radius:2px;outline:0}
+  .cfg-tbl input[type="text"]{width:100%;padding:4px 7px;border:1px solid #d9dfec;border-radius:2px;outline:0}
+  .cfg-tbl input[type="number"]:focus,.cfg-tbl input[type="text"]:focus{border-color:var(--primary)}
+  .cfg-color{width:34px;height:20px;padding:1px;border:1px solid #b8c1d6;border-radius:2px;background:#fff;cursor:pointer;vertical-align:middle}
+  .cfg-del{background:none;border:0;color:#4a5568;padding:3px 5px;border-radius:2px;display:inline-flex;align-items:center;justify-content:center}
+  .cfg-del:hover{color:#d33;background:#fdeaea}
+  .cfg-del svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .cfg-err{background:#fff2f2;border:1px solid #f2b8b8;color:#b42318;font-size:11px;padding:6px 10px;border-radius:2px;margin-bottom:8px;display:none}
+  .cfg-err.show{display:block}
+  .cfg-foot{border-top:1px solid var(--line);padding:7px 12px;display:flex;align-items:center;gap:6px;background:#fafbfe;min-height:40px}
+  .cfg-ibtn{width:28px;height:26px;border:1px solid transparent;border-radius:2px;background:none;color:var(--primary);display:inline-flex;align-items:center;justify-content:center}
+  .cfg-ibtn:hover{background:#e7ecfb;border-color:#c8d5f5}
+  .cfg-ibtn.back{background:var(--primary);color:#fff;border-color:var(--primary)}
+  .cfg-ibtn.back:hover{background:#122d8c}
+  .cfg-ibtn svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+  .cfg-foot .sp{flex:1}
+  .cfg-foot .hint{font-size:10px;color:var(--muted)}
+  .cfg-list-tbl{width:100%;border-collapse:collapse;font-size:11px;border:1px solid #d9dfec}
+  .cfg-list-tbl th{background:#dfe2e8;color:#1f2a44;font-weight:600;padding:7px 10px;text-align:left;border-right:1px solid #cfd4de;border-bottom:1px solid #cfd4de}
+  .cfg-list-tbl th:last-child{border-right:0}
+  .cfg-list-tbl td{padding:7px 10px;border-bottom:1px solid #eceff5;color:#1f2a44}
+  .cfg-list-tbl tbody tr{cursor:pointer}
+  .cfg-list-tbl tbody tr:hover{background:#eef3fc}
+  ::-webkit-scrollbar{width:6px;height:8px}::-webkit-scrollbar-thumb{background:#c3cade;border-radius:4px}
+
+  /* ---------- Responsive: Duo / Tablet (<= 900px) & Mobile / iPhone Air (<= 768px, <= 540px, <= 430px) ---------- */
+  @media (max-width:900px){
+    .kpi-strip{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .demo .rt{display:none}
+  }
+
+  @media (max-width:768px){
+    body{flex-direction:column}
+    .side{order:2;width:100%;height:auto;flex-direction:row;justify-content:space-around;align-items:stretch;padding:2px 4px calc(2px + env(safe-area-inset-bottom));border-top:1px solid rgba(255,255,255,.12)}
+    .side .logo,.side .side-top,.side .spacer{display:none}
+    .nav{flex:1;width:auto;height:auto;min-height:44px;padding:4px 2px;font-size:8.5px;border-radius:3px}
+    .nav svg{width:17px;height:17px}
+
+    .main{order:1;flex:1;min-height:0;padding:0}
+    .hdr{height:auto;min-height:40px;padding:max(6px,env(safe-area-inset-top)) 8px 6px 12px;gap:2px}
+    .hdr h1{font-size:14px}
+    .hbtn{width:34px;height:34px;border-radius:3px}
+    .hbtn svg{width:16px;height:16px}
+
+    .demo{margin-top:0;padding:6px 10px;flex-wrap:wrap;gap:4px 6px;border-left:0;border-right:0;font-size:11px}
+    .demo select{flex:1 1 160px;max-width:100%;font-size:12px;padding:4px 6px;border-radius:2px}
+    #roleInfo{width:100%;font-size:10px;opacity:.9}
+
+    .stage-wrap{margin-top:0}
+    .kpi-strip{gap:5px;padding:6px 8px}
+
+    .board{padding:6px 8px;gap:8px;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;overscroll-behavior-x:contain}
+    .colm{flex:0 0 272px;scroll-snap-align:start}
+    .ch{padding:9px 9px 7px;font-size:12px}
+    .addc{width:26px;height:26px;font-size:16px;line-height:24px}
+    .cards{padding:4px 6px 10px;gap:7px;-webkit-overflow-scrolling:touch}
+    .card{padding:10px 11px 9px}
+    .ct{font-size:13px}
+    .cr{font-size:11.5px}
+
+    .sbar{height:auto;min-height:42px;padding:6px 10px;justify-content:flex-start;gap:8px;border-top:1px solid var(--line)}
+    .sbar .addb{position:static;transform:none;width:30px;height:30px;font-size:22px;display:flex;align-items:center;justify-content:center;background:#eef3fc;border:1px solid var(--line)}
+    .sbar .hint{display:none}
+    .sbar input{flex:1;width:auto;min-width:0;font-size:14px;padding:5px 2px}
+    .sbar svg{width:16px;height:16px;flex-shrink:0}
+    .sbar .res{position:static;white-space:nowrap;flex-shrink:0;font-size:10.5px}
+
+    .fp{width:min(300px,86vw);padding:12px;gap:10px}
+    .fp label{font-size:12px;margin-bottom:4px}
+    .fp select{padding:8px 8px;font-size:14px;border-radius:3px}
+    .gen{padding:10px;font-size:13px;border-radius:3px}
+
+    .dov{padding:0;align-items:flex-end}
+    .drawer,.cfg-box{width:100%;max-width:100%;max-height:92dvh;border-radius:8px 8px 0 0;overflow:hidden}
+    .dh{height:42px;padding:0 10px 0 14px;font-size:13px}
+    .dh button{width:34px;height:34px;font-size:22px;display:flex;align-items:center;justify-content:center}
+    .db{padding:12px 14px;gap:12px;-webkit-overflow-scrolling:touch}
+    .fld label{font-size:12px;margin-bottom:4px}
+    .fld input,.fld select,.fld textarea{padding:8px 9px;font-size:16px;border-radius:3px}
+    .df,.cfg-foot{padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
+    .btn{padding:9px 18px;font-size:13px;border-radius:3px}
+
+    .cfg-tabs{overflow-x:auto;white-space:nowrap;-webkit-overflow-scrolling:touch;padding:0 8px}
+    .cfg-tab{padding:10px 12px;font-size:12px;flex-shrink:0}
+    .cfg-body{padding:10px 12px;-webkit-overflow-scrolling:touch}
+    .cfg-tbl,.cfg-list-tbl{min-width:520px}
+    .cfg-ibtn{width:34px;height:32px}
+    .toast{bottom:calc(62px + env(safe-area-inset-bottom));max-width:calc(100vw - 24px);text-align:center}
+  }
+
+  /* iPhone Air / Narrow Portrait (<= 540px) */
+  @media (max-width:540px){
+    #roleInfo{display:none}
+    .demo b{display:none}
+    .colm{flex:0 0 calc(100vw - 34px);max-width:340px;scroll-snap-align:center}
+    .cfg-trow{grid-template-columns:1fr;gap:4px}
+    .cfg-trow label{text-align:left}
+    .cfg-trow input,.cfg-trow select{padding:8px;font-size:16px}
+    .row2 select{width:100px}
+  }
+
+  /* Compact Portrait (<= 430px — iPhone Air / iPhone 15-17 width) */
+  @media (max-width:430px){
+    .kpi-card{padding:5px 7px}
+    .kpi-bot{flex-direction:column;align-items:flex-start;gap:1px}
+    .kpi-val{font-size:13px}
+    .kpi-sub{font-size:9.5px;max-width:100%}
+    .nav{font-size:8px}
+  }
+
+  /* Dual-Screen Spanned Mode (Surface Duo / Foldable horizontal segments) */
+  @media (horizontal-viewport-segments: 2){
+    .kpi-strip{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:calc(env(viewport-segment-left 1 0) - env(viewport-segment-right 0 0) + 12px)}
+    .board{scroll-snap-type:x mandatory}
+    .colm{flex:0 0 calc(env(viewport-segment-width 0 0) - 24px);scroll-snap-align:start}
+  }
+</style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<aside class="side">
+  <div class="logo">taskeye</div>
+  <div class="side-top">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round"><path d="M18 8a6 6 0 10-12 0c0 7-3 8-3 8h18s-3-1-3-8M13.7 21a2 2 0 01-3.4 0"/></svg>
+  </div>
+  <button class="nav"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Dashboard</button>
+  <button class="nav active"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="10" rx="1"/><rect x="17" y="4" width="4" height="13" rx="1"/></svg>CRM</button>
+  <button class="nav"><svg viewBox="0 0 24 24"><path d="M12 21s7-6 7-12a7 7 0 10-14 0c0 6 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>Tracking</button>
+  <button class="nav"><svg viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h8"/></svg>Reports</button>
+  <button class="nav"><svg viewBox="0 0 24 24"><path d="M21 12A9 9 0 1112 3v9z"/><path d="M15 3.5A9 9 0 0120.5 9H15z"/></svg>Chart</button>
+  <button class="nav"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>Settings</button>
+  <div class="spacer"></div>
+</aside>
+
+<!-- Main -->
+<section class="main">
+  <div class="hdr">
+    <h1 id="title">CRM</h1>
+    <button class="hbtn" title="Search" onclick="document.getElementById('q').focus()"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></button>
+    <button class="hbtn" id="fBtn" title="Filter" onclick="togglePanel()"><svg viewBox="0 0 24 24"><path d="M3 4h18l-7 8v7l-4 2v-9z"/></svg></button>
+    <button class="hbtn" id="cfgBtn" title="CRM Stage Configuration" onclick="openStageCfg()"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></button>
+    <button class="hbtn" title="Help" onclick="toast('Drag a card to another stage, or click it to open details. Use + on a stage to add a record there.')"><b style="font-size:12px">?</b></button>
+  </div>
+
+  <div class="demo">
+    <b>PROTOTYPE</b>
+    <span>Preview as:</span>
+    <select id="roleSel" onchange="setRole(this.value)"></select>
+    <span id="roleInfo"></span>
+    <span class="rt">Stage colours come from Settings › Stage Configuration</span>
+  </div>
+
+  <div class="stage-wrap">
+    <div class="kpi-strip" id="kpiStrip"></div>
+    <div class="board" id="board"></div>
+    <div class="sbar">
+      <button class="addb" id="newBtn" onclick="openNew()">+</button>
+      <span class="hint">Search by name, assignee, contact or priority :</span>
+      <input id="q" type="text" placeholder="Search name, assignee, contact..." autocomplete="off" oninput="onSearch(this.value)">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+      <span class="res" id="res"></span>
+    </div>
+
+    <!-- Filter panel -->
+    <div class="ovl" id="ovl" onclick="if(event.target===this)togglePanel(false)">
+      <div class="fp">
+        <div><label>Company :</label><select id="fCompany"></select></div>
+        <div><label>Module :</label><select id="fModule"></select></div>
+        <div class="note" id="fNote"></div>
+        <button class="gen" onclick="generate()">Apply</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Detail / Add drawer -->
+<div class="dov" id="dov" onclick="if(event.target===this)closeDrawer()">
+  <div class="drawer">
+    <div class="dh"><span id="dTitle"></span><button onclick="closeDrawer()">&times;</button></div>
+    <div class="db" id="dBody"></div>
+    <div class="df" id="dFoot"></div>
+  </div>
+</div>
+
+<!-- CRM Stage Configuration popup -->
+<div class="dov" id="cfgOvl" onclick="if(event.target===this)closeStageCfg()">
+  <div class="cfg-box">
+    <div class="dh"><span id="cfgTitle">CRM Stage Configuration</span><button onclick="closeStageCfg()">&times;</button></div>
+    <div class="cfg-tabs" id="cfgTabs"></div>
+    <div class="cfg-body" id="cfgBody"></div>
+    <div class="cfg-foot" id="cfgFoot"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------- Config (multi-tenant CRM Stage Configuration) ---------- */
+let sidSeq = 1;
+const mkStage = (n,c,core=false,prob=50) => ({sid:sidSeq++,n,c,core:!!core,prob});
+const defaultStageSet = () => ({
+  templateName:'Master Stages',
+  contacts:[mkStage('Lead','#2f7de1',1,20),mkStage('Prospect','#f08c1f',0,50),mkStage('Customer','#22a559',1,100),mkStage('Inactive','#8b93a7',0,0)],
+  deals:[mkStage('New','#2f7de1',0,15),mkStage('Qualified','#8e5bd6',0,35),mkStage('Proposal','#f5a300',0,60),mkStage('Negotiation','#e8683a',0,80),mkStage('Closed Won','#22a559',0,100),mkStage('Closed Lost','#d9434b',0,0)],
+  tickets:[mkStage('Open','#2f7de1',0,10),mkStage('In Progress','#f5a300',0,50),mkStage('On Hold','#8b93a7',0,30),mkStage('Resolved','#22a559',0,100)]
+});
+const MODS = {
+  contacts:{label:'Contacts',one:'Contact',title:'Contacts Pipeline',tab:'Contact Stage'},
+  deals:{label:'Deals',one:'Deal',title:'Deals Pipeline',tab:'Deal Stage'},
+  tickets:{label:'Tickets',one:'Ticket',title:'Tickets Board',tab:'Ticket Stage'}
+};
+const COMPANIES = ['Acme Logistics','Bright Motors','Zenith Foods'];
+const RESELLERS = {'Acme Logistics':'Demo Reseller','Bright Motors':'Demo Reseller','Zenith Foods':'Android Reseller'};
+const STAGE_CFG = Object.fromEntries(COMPANIES.map(c=>[c,defaultStageSet()]));
+const USERS = ['Rahul Shah','Priya Mehta','Karan Joshi','Neha Patel','Amit Desai'];
+const CURS = ['INR (₹)','USD ($)','EUR (€)'];
+const FX_TO_INR = {INR:1, USD:84, EUR:91};
+const CTYPES = ['Customer','Vendor','Partner'];
+
+/* rights: 'full' = view+create+edit, 'view' = read-only, absent = module hidden; stageConfig = can configure stages */
+const ROLES = {
+  super:{label:'Super Admin',company:null,stageConfig:true,rights:{contacts:'full',deals:'full',tickets:'full'},info:'All companies · all modules · stage config'},
+  admin:{label:'Company Admin – Acme Logistics',company:'Acme Logistics',stageConfig:true,rights:{contacts:'full',deals:'full',tickets:'full'},info:'Own company · all modules · stage config'},
+  sales:{label:'Sub-user (Sales) – Acme Logistics',company:'Acme Logistics',stageConfig:false,rights:{contacts:'view',deals:'full'},info:'Contacts (view only) + Deals · no stage config'},
+  support:{label:'Sub-user (Support) – Bright Motors',company:'Bright Motors',stageConfig:false,rights:{tickets:'full'},info:'Tickets only · no stage config'}
+};
+
+/* ---------- Seed data ---------- */
+let seq = 100;
+const A='Acme Logistics',B='Bright Motors',Z='Zenith Foods';
+const D = {
+ contacts:[
+  {company:A,name:'Rohan Verma',stage:'Lead',org:'Verma Traders',phone:'98250 11122',type:'Customer',assignee:'Rahul Shah'},
+  {company:A,name:'Sneha Kapoor',stage:'Lead',org:'Kapoor Exports',phone:'98250 33411',type:'Partner',assignee:'Priya Mehta'},
+  {company:A,name:'Imran Sheikh',stage:'Prospect',org:'Sheikh Cargo',phone:'99090 22314',type:'Customer',assignee:'Rahul Shah'},
+  {company:A,name:'Anita Desai',stage:'Customer',org:'Desai Foods',phone:'97120 55678',type:'Customer',assignee:'Karan Joshi'},
+  {company:A,name:'Vikas Rao',stage:'Customer',org:'Rao Logistics',phone:'98980 66541',type:'Vendor',assignee:''},
+  {company:A,name:'Meera Iyer',stage:'Inactive',org:'Iyer & Sons',phone:'90990 77812',type:'Customer',assignee:'Neha Patel'},
+  {company:B,name:'Dev Malhotra',stage:'Lead',org:'DM Autos',phone:'98760 44120',type:'Customer',assignee:'Amit Desai'},
+  {company:B,name:'Farah Khan',stage:'Prospect',org:'Khan Motors',phone:'98760 90011',type:'Partner',assignee:'Neha Patel'},
+  {company:B,name:'Suresh Nair',stage:'Customer',org:'Nair Wheels',phone:'98450 12345',type:'Customer',assignee:'Amit Desai'},
+  {company:Z,name:'Pooja Bhatt',stage:'Prospect',org:'Bhatt Catering',phone:'97250 88123',type:'Customer',assignee:'Priya Mehta'}
+ ],
+ deals:[
+  {company:A,name:'Fleet tracking – 40 vehicles',contact:'Imran Sheikh',value:480000,cur:'INR (₹)',stage:'New',close:'2026-12-20',assignee:'Rahul Shah'},
+  {company:A,name:'Warehouse sensors pilot',contact:'Anita Desai',value:125000,cur:'INR (₹)',stage:'Qualified',close:'2026-12-31',assignee:'Priya Mehta'},
+  {company:A,name:'Driver app licences',contact:'Rohan Verma',value:90000,cur:'INR (₹)',stage:'Proposal',close:'2027-01-10',assignee:'Rahul Shah'},
+  {company:A,name:'Annual AMC renewal',contact:'Vikas Rao',value:260000,cur:'INR (₹)',stage:'Negotiation',close:'2026-12-05',assignee:'Karan Joshi'},
+  {company:A,name:'Cold-chain monitoring',contact:'Sneha Kapoor',value:720000,cur:'INR (₹)',stage:'Closed Won',close:'2026-11-10',closedOn:'2026-11-12',assignee:'Priya Mehta'},
+  {company:A,name:'Route optimiser add-on',contact:'Meera Iyer',value:55000,cur:'INR (₹)',stage:'Closed Lost',close:'2026-10-30',closedOn:'2026-11-02',assignee:'Neha Patel'},
+  {company:B,name:'Dealer network rollout',contact:'Farah Khan',value:15000,cur:'USD ($)',stage:'Proposal',close:'2027-01-25',assignee:'Neha Patel'},
+  {company:B,name:'Service reminder module',contact:'Suresh Nair',value:6200,cur:'USD ($)',stage:'New',close:'2027-02-01',assignee:'Amit Desai'},
+  {company:Z,name:'Delivery tracking – 12 vans',contact:'Pooja Bhatt',value:210000,cur:'INR (₹)',stage:'Qualified',close:'2027-01-15',assignee:'Priya Mehta'}
+ ],
+ tickets:[
+  {company:A,name:'Device not reporting location',contact:'Anita Desai',priority:'High',stage:'Open',assignee:'Karan Joshi',desc:'Vehicle GJ05 AB 1234 stopped updating since morning.'},
+  {company:A,name:'Invoice copy request',contact:'Vikas Rao',priority:'Low',stage:'Open',assignee:'',desc:''},
+  {company:A,name:'Report export failing',contact:'Rohan Verma',priority:'Medium',stage:'In Progress',assignee:'Rahul Shah',desc:'CSV download shows blank file.'},
+  {company:A,name:'Add 3 new drivers',contact:'Imran Sheikh',priority:'Medium',stage:'Resolved',assignee:'Priya Mehta',desc:''},
+  {company:B,name:'Fuel sensor calibration',contact:'Suresh Nair',priority:'High',stage:'Open',assignee:'Amit Desai',desc:'Readings fluctuate on idling.'},
+  {company:B,name:'Geofence alerts delayed',contact:'Farah Khan',priority:'High',stage:'In Progress',assignee:'Neha Patel',desc:''},
+  {company:B,name:'Change plan to annual',contact:'Dev Malhotra',priority:'Low',stage:'On Hold',assignee:'Amit Desai',desc:'Waiting on customer approval.'},
+  {company:B,name:'Driver app login issue',contact:'Suresh Nair',priority:'Medium',stage:'Resolved',assignee:'Neha Patel',desc:''},
+  {company:Z,name:'Temperature alert threshold',contact:'Pooja Bhatt',priority:'Medium',stage:'Open',assignee:'Priya Mehta',desc:''}
+ ]
+};
+Object.values(D).forEach(list=>list.forEach(r=>r.id=++seq));
+
+/* ---------- State ---------- */
+const S = {role:'super', company:'All', module:'deals', q:''};
+let draft = {company:'All', module:'deals'};
+let editing = null; // {mod,id|null,stage}
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const initials = n => n.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+const fmtDate = d => d ? new Date(d).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}).replace(/ /g,'-') : '';
+const stagesForCompany = (co,m) => (STAGE_CFG[co]||STAGE_CFG[COMPANIES[0]])[m];
+function stagesForBoard(m){
+  if(S.company!=='All') return stagesForCompany(S.company,m);
+  const seen=new Map(), out=[];
+  COMPANIES.forEach(co=>STAGE_CFG[co][m].forEach(st=>{ if(!seen.has(st.n)){ seen.set(st.n,st); out.push(st); } }));
+  return out;
+}
+const stageOf = (m,n,co) => { const list=co?stagesForCompany(co,m):stagesForBoard(m); return list.find(s=>s.n===n) || list[0]; };
+const hex2rgba = (h,a)=>{const n=parseInt(h.slice(1),16);return `rgba(${n>>16},${n>>8&255},${n&255},${a})`};
+const role = () => ROLES[S.role];
+const allowed = () => Object.keys(role().rights);
+const right = m => role().rights[m];
+const canCreate = m => right(m)==='full';
+const canEdit = m => right(m)==='full';
+const canConfigStages = () => !!role().stageConfig;
+const money = r => { const sym=(r.cur.match(/\((.+)\)/)||[])[1]||''; return sym+Number(r.value).toLocaleString('en-IN'); };
+const curCode = cur => (String(cur||'INR').match(/^([A-Z]{3})/)||[])[1] || 'INR';
+const toINR = r => Number(r.value || 0) * (FX_TO_INR[curCode(r.cur)] || 1);
+const fmtINR = n => '₹' + Math.round(n).toLocaleString('en-IN');
+const isClosedDealStage = st => /^closed\b/i.test(String(st||'').trim());
+
+const I = { // tiny inline icons
+  user:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>',
+  org:'<svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M10 21v-4h4v4"/></svg>',
+  phone:'<svg viewBox="0 0 24 24"><path d="M22 17v3a2 2 0 01-2.2 2A19.8 19.8 0 012 4.2 2 2 0 014 2h3a2 2 0 012 1.7c.1 1 .4 2 .7 2.9a2 2 0 01-.5 2.1L8 10a16 16 0 006 6l1.3-1.2a2 2 0 012.1-.4c.9.3 1.9.6 2.9.7a2 2 0 011.7 2z"/></svg>',
+  cal:'<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>'
+};
+
+/* ---------- Role / filter ---------- */
+function init(){
+  $('roleSel').innerHTML = Object.entries(ROLES).map(([k,r])=>`<option value="${k}">${r.label}</option>`).join('');
+  setRole('super');
+  togglePanel(true);
+}
+function setRole(k){
+  S.role=k; S.q=''; $('q').value='';
+  S.company = role().company || 'All';
+  S.module = allowed().includes('deals') ? 'deals' : allowed()[0];
+  draft = {company:S.company, module:S.module};
+  $('roleInfo').textContent = '→ '+role().info;
+  $('cfgBtn').style.display = canConfigStages() ? '' : 'none';
+  closeStageCfg();
+  buildPanel(); render();
+}
+function buildPanel(){
+  const r=role();
+  $('fCompany').innerHTML = r.company ? `<option>${r.company}</option>` : ['All',...COMPANIES].map(c=>`<option ${c===draft.company?'selected':''}>${c}</option>`).join('');
+  $('fCompany').disabled = !!r.company;
+  const mods = allowed();
+  $('fModule').innerHTML = mods.map(m=>`<option value="${m}" ${m===draft.module?'selected':''}>${MODS[m].label}</option>`).join('');
+  $('fModule').disabled = mods.length===1;
+  $('fNote').textContent = (r.company?'Company is fixed to your login. ':'')+(mods.length===1?'Only one module is assigned to you.':'Modules shown are based on your rights.');
+}
+function togglePanel(show){
+  const o=$('ovl'); const on = show===undefined ? !o.classList.contains('show') : show;
+  o.classList.toggle('show',on); $('fBtn').classList.toggle('on',on);
+  if(on){ draft={company:S.company,module:S.module}; buildPanel(); }
+}
+function generate(){
+  S.company = role().company || $('fCompany').value;
+  S.module = $('fModule').value;
+  togglePanel(false); render();
+}
+
+/* ---------- KPI Strip ---------- */
+function kpiCard(label, val, sub, borderCol, valCol, fxNote){
+  const style = `--kc:${borderCol||'var(--primary)'};${valCol?`--kv:${valCol};`:''}`;
+  const fx = fxNote ? `<span class="kpi-fx" title="${esc(fxNote)}">INR</span>` : '';
+  return `<div class="kpi-card" style="${style}">
+    <div class="kpi-top"><span class="kpi-lbl">${esc(label)}</span>${fx}</div>
+    <div class="kpi-bot"><span class="kpi-val">${esc(val)}</span><span class="kpi-sub" title="${esc(sub)}">${esc(sub)}</span></div>
+  </div>`;
+}
+function renderKPIs(m, rows){
+  const el = $('kpiStrip');
+  if(m==='deals'){
+    const openRows = rows.filter(r => !isClosedDealStage(r.stage));
+    const wonRows = rows.filter(r => r.stage === 'Closed Won');
+    const closedRows = rows.filter(r => isClosedDealStage(r.stage));
+
+    const openPipelineVal = openRows.reduce((acc, r) => acc + toINR(r), 0);
+    const weightedVal = openRows.reduce((acc, r) => {
+      const st = stageOf('deals', r.stage, r.company);
+      return acc + (toINR(r) * ((st?.prob ?? 50) / 100));
+    }, 0);
+    const wonVal = wonRows.reduce((acc, r) => acc + toINR(r), 0);
+    const winRate = closedRows.length ? Math.round((wonRows.length / closedRows.length) * 100) : 0;
+
+    const hasFx = rows.some(r => curCode(r.cur) !== 'INR');
+    const fxHint = hasFx ? `Normalized to INR (1 USD = ₹${FX_TO_INR.USD}, 1 EUR = ₹${FX_TO_INR.EUR})` : '';
+
+    el.innerHTML =
+      kpiCard('Total Pipeline Value', fmtINR(openPipelineVal), `${openRows.length} open deal${openRows.length===1?'':'s'}`, '#24409b', '#1f2a44', fxHint) +
+      kpiCard('Weighted Forecast', fmtINR(weightedVal), 'Open deals · stage prob.', '#1739b0', '#1739b0', fxHint) +
+      kpiCard('Closed Won Revenue', fmtINR(wonVal), `${wonRows.length} deal${wonRows.length===1?'':'s'} won`, '#22a559', '#1d7d43', fxHint) +
+      kpiCard('Win Conversion Rate', `${winRate}%`, `${wonRows.length} of ${closedRows.length} closed`, '#8e5bd6', '#1f2a44');
+  } else if(m==='contacts'){
+    const leads = rows.filter(r => r.stage === 'Lead').length;
+    const prospects = rows.filter(r => r.stage === 'Prospect').length;
+    const customers = rows.filter(r => r.stage === 'Customer').length;
+    const conv = rows.length ? Math.round((customers / rows.length) * 100) : 0;
+
+    el.innerHTML =
+      kpiCard('Total Contacts', rows.length, 'Across selected scope', '#24409b', '#1f2a44') +
+      kpiCard('New Leads', leads, 'Top of funnel', '#2f7de1', '#2f7de1') +
+      kpiCard('Active Prospects', prospects, 'In qualification', '#f08c1f', '#b8680a') +
+      kpiCard('Active Customers', customers, `${conv}% conversion rate`, '#22a559', '#1d7d43');
+  } else {
+    const open = rows.filter(r => r.stage === 'Open').length;
+    const high = rows.filter(r => r.priority === 'High' && r.stage !== 'Resolved').length;
+    const resolved = rows.filter(r => r.stage === 'Resolved').length;
+    const sla = rows.length ? Math.round((resolved / rows.length) * 100) : 0;
+
+    el.innerHTML =
+      kpiCard('Total Tickets', rows.length, 'Support queue', '#24409b', '#1f2a44') +
+      kpiCard('Open & Unresolved', open, 'Awaiting action', '#2f7de1', '#2f7de1') +
+      kpiCard('High Priority SLA', high, 'Critical attention', high > 0 ? '#d9434b' : '#8b93a7', high > 0 ? '#c0292f' : '#1f2a44') +
+      kpiCard('Resolution Rate', `${sla}%`, `${resolved} tickets resolved`, '#22a559', '#1d7d43');
+  }
+}
+
+/* ---------- Board ---------- */
+function visible(m){
+  const q=S.q.trim().toLowerCase();
+  return D[m].filter(r=>{
+    if(S.company!=='All' && r.company!==S.company) return false;
+    if(!q) return true;
+    return [r.name,r.assignee,r.contact,r.priority].some(v=>v && String(v).toLowerCase().includes(q));
+  });
+}
+function cardHTML(m,r){
+  const st=stageOf(m,r.stage,r.company);
+  let body='';
+  if(m==='contacts'){
+    body = `${r.org?`<div class="cr">${I.org}<b>${esc(r.org)}</b></div>`:''}
+            ${r.phone?`<div class="cr">${I.phone}${esc(r.phone)}</div>`:''}`;
+  } else if(m==='deals'){
+    body = `<div class="cr"><b style="font-size:12.5px">${money(r)}</b></div>
+            <div class="cr">${I.user}${esc(r.contact)}</div>
+            <div class="cr">${I.cal}${r.closedOn?'Closed '+fmtDate(r.closedOn):'Close '+fmtDate(r.close)}</div>`;
+  } else {
+    body = `<div class="cr">${I.user}${esc(r.contact)}</div>`;
+  }
+  const chip = m==='tickets' ? `<span class="chip p-${r.priority}">${r.priority}</span>` : (m==='contacts'&&r.type ? `<span class="chip t-chip">${esc(r.type)}</span>`:'');
+  const av = r.assignee ? `<span class="av" title="${esc(r.assignee)}">${initials(r.assignee)}</span>` : `<span class="av none" title="Unassigned">–</span>`;
+  const drag = canEdit(m) ? 'draggable="true"' : '';
+  return `<div class="card" ${drag} data-id="${r.id}" onclick="openCard(${r.id})">
+    <div class="ct">${esc(r.name)}</div>${body}
+    <div class="cf">${chip}<span class="sp"></span>${av}</div></div>`;
+}
+function render(){
+  const m=S.module;
+  const nb=$('newBtn'); nb.style.display = canCreate(m)?'':'none'; nb.title='Add '+MODS[m].one;
+  const rows = visible(m);
+  renderKPIs(m, rows);
+  $('board').innerHTML = stagesForBoard(m).map(st=>{
+    const list = rows.filter(r=>r.stage===st.n);
+    const colSum = m==='deals' ? list.reduce((acc,r)=>acc+toINR(r),0) : 0;
+    const dealMeta = m==='deals'
+      ? `<div class="ch-meta"><span class="ch-sum">${fmtINR(colSum)}</span><span class="ch-prob">${st.prob??50}% win prob</span></div>`
+      : '';
+    return `<div class="colm${m==='deals'?' is-deals':''}" data-stage="${esc(st.n)}" style="--sc:${st.c}">
+      <div class="ch"><span class="dot" style="background:${st.c}"></span><span class="nm" style="color:${st.c}">${esc(st.n)}</span>
+        <span class="cnt" style="background:${hex2rgba(st.c,.16)};color:${st.c}">${list.length}</span>
+        ${canCreate(m)?`<button class="addc" title="Add ${MODS[m].one} to ${esc(st.n)}" onclick="openNew('${esc(st.n)}')">+</button>`:''}</div>
+      ${dealMeta}
+      <div class="cards">${list.map(r=>cardHTML(m,r)).join('') || `<div class="empty ${canCreate(m)?'':'noadd'}">No ${MODS[m].label.toLowerCase()}</div>`}</div></div>`;
+  }).join('');
+  $('res').textContent = S.q ? `${rows.length} result${rows.length===1?'':'s'}` : `${rows.length} ${MODS[m].label.toLowerCase()}`;
+  bindDnD();
+}
+function onSearch(v){ S.q=v; render(); }
+
+/* ---------- Drag & drop (stage change) ---------- */
+let dragId=null;
+function bindDnD(){
+  const m=S.module; if(!canEdit(m)) return;
+  document.querySelectorAll('.card').forEach(c=>{
+    c.addEventListener('dragstart',e=>{dragId=+c.dataset.id;c.classList.add('drag');e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',dragId)});
+    c.addEventListener('dragend',()=>{c.classList.remove('drag');document.querySelectorAll('.colm.over').forEach(x=>x.classList.remove('over'))});
+  });
+  document.querySelectorAll('.colm').forEach(col=>{
+    col.addEventListener('dragover',e=>{e.preventDefault();col.classList.add('over')});
+    col.addEventListener('dragleave',e=>{if(!col.contains(e.relatedTarget))col.classList.remove('over')});
+    col.addEventListener('drop',e=>{e.preventDefault();col.classList.remove('over');if(dragId!=null)moveTo(dragId,col.dataset.stage)});
+  });
+}
+function moveTo(id,stage){
+  const r=D[S.module].find(x=>x.id===id); if(!r||r.stage===stage) return;
+  applyStage(S.module,r,stage); render();
+  toast(`“${r.name}” moved to ${stage}`);
+}
+function applyStage(m,r,stage){
+  r.stage=stage;
+  if(m==='deals'){ if(isClosedDealStage(stage)) r.closedOn=r.closedOn||new Date().toISOString().slice(0,10); else delete r.closedOn; }
+}
+
+/* ---------- Drawer (details / add) ---------- */
+const fld=(label,html,req,key)=>`<div class="fld" data-k="${key||''}"><label>${label}${req?' <i>*</i>':''}</label>${html}<div class="em">${label} is required</div></div>`;
+const opt=(list,sel,blank)=>(blank?`<option value="">${blank}</option>`:'')+list.map(v=>`<option ${v===sel?'selected':''}>${esc(v)}</option>`).join('');
+
+function contactsFor(company){ return D.contacts.filter(c=>c.company===company).map(c=>c.name); }
+
+function openCard(id){ editing={mod:S.module,id}; drawer(); }
+function openNew(stage){ editing={mod:S.module,id:null,stage:stage||stagesForBoard(S.module)[0].n}; drawer(); }
+
+function drawer(){
+  const m=editing.mod, isNew=editing.id==null, ed=canEdit(m);
+  const coDefault = S.company!=='All'?S.company:(role().company||COMPANIES[0]);
+  const r = isNew ? {company:coDefault,name:'',stage:editing.stage,priority:'Medium',cur:'INR (₹)',assignee:'',contact:'',type:CTYPES[0],org:'',phone:'',email:'',value:'',close:'',desc:''}
+                  : D[m].find(x=>x.id===editing.id);
+  const dis = ed?'':'disabled';
+  const lockCo = role().company ? 'disabled' : dis;
+  const stSel = stagesForCompany(r.company,m).map(s=>`<option ${s.n===r.stage?'selected':''}>${esc(s.n)}</option>`).join('');
+  let f = fld('Company',`<select id="f_company" ${lockCo} onchange="refreshCompanyDeps()">${opt(COMPANIES,r.company)}</select>`,1);
+  if(m==='contacts'){
+    f+=fld('Contact Name',`<input id="f_name" value="${esc(r.name)}" ${dis}>`,1,'name')
+     +fld('Contact Type',`<select id="f_type" ${dis}>${opt(CTYPES,r.type)}</select>`)
+     +fld('Organization',`<input id="f_org" value="${esc(r.org)}" ${dis}>`)
+     +fld('Stage',`<select id="f_stage" ${dis}>${stSel}</select>`)
+     +fld('Phone Number',`<input id="f_phone" value="${esc(r.phone)}" ${dis}>`)
+     +fld('Email Address',`<input id="f_email" value="${esc(r.email)}" ${dis}>`)
+     +fld('Assign Employee',`<select id="f_assignee" ${dis}>${opt(USERS,r.assignee,'— Unassigned —')}</select>`);
+  } else if(m==='deals'){
+    f+=fld('Deal Name',`<input id="f_name" value="${esc(r.name)}" ${dis}>`,1,'name')
+     +fld('Deal For',`<select id="f_contact" ${dis}></select>`,1,'contact')
+     +fld('Deal Value',`<div class="row2"><input id="f_value" type="number" step="0.01" min="0" value="${esc(r.value)}" ${dis}><select id="f_cur" ${dis}>${opt(CURS,r.cur)}</select></div>`,1,'value')
+     +fld('Deal Stage',`<select id="f_stage" ${dis}>${stSel}</select>`)
+     +fld('Close Date (expected)',`<input id="f_close" type="date" value="${esc(r.close)}" ${dis}>`)
+     +(r.closedOn?`<div class="info">Actually closed on <b>${fmtDate(r.closedOn)}</b></div>`:'')
+     +fld('Assign Deal',`<select id="f_assignee" ${dis}>${opt(USERS,r.assignee,'— Unassigned —')}</select>`);
+  } else {
+    f+=fld('Ticket Name',`<input id="f_name" value="${esc(r.name)}" ${dis}>`,1,'name')
+     +fld('Ticket For',`<select id="f_contact" ${dis}></select>`,1,'contact')
+     +fld('Description',`<textarea id="f_desc" ${dis}>${esc(r.desc)}</textarea>`)
+     +fld('Priority',`<select id="f_priority" ${dis}>${opt(['Low','Medium','High'],r.priority)}</select>`)
+     +fld('Ticket Stage',`<select id="f_stage" ${dis}>${stSel}</select>`)
+     +fld('Assign Ticket',`<select id="f_assignee" ${dis}>${opt(USERS,r.assignee,'— Unassigned —')}</select>`);
+  }
+  if(!ed) f = `<div class="ro">View only – you don’t have edit rights for ${MODS[m].label}.</div>`+f;
+  $('dTitle').textContent = (isNew?'Add ':ed?'Edit ':'View ')+MODS[m].one;
+  $('dBody').innerHTML = f;
+  $('dFoot').innerHTML = ed ? `<button class="btn s" onclick="closeDrawer()">Cancel</button><button class="btn p" onclick="save()">Save</button>` : `<button class="btn s" onclick="closeDrawer()">Close</button>`;
+  $('dov').classList.add('show');
+  if(m!=='contacts') refreshContacts(r.contact);
+}
+function refreshContacts(sel){
+  const el=$('f_contact'); if(!el) return;
+  const keep = typeof sel==='string'?sel:el.value;
+  el.innerHTML = opt(contactsFor($('f_company').value),keep,'— Select contact —');
+}
+function refreshCompanyDeps(){
+  refreshContacts();
+  const stEl=$('f_stage');
+  if(stEl && editing){
+    const co=$('f_company').value, list=stagesForCompany(co,editing.mod), cur=stEl.value;
+    stEl.innerHTML = list.map(s=>`<option ${s.n===cur?'selected':''}>${esc(s.n)}</option>`).join('');
+  }
+}
+function closeDrawer(){ $('dov').classList.remove('show'); editing=null; }
+
+function save(){
+  const m=editing.mod; let ok=true;
+  const req=(id,key)=>{ const el=$(id); const bad=!String(el.value).trim(); el.closest('.fld').classList.toggle('err',bad); if(bad) ok=false; return el.value.trim(); };
+  const v={company:$('f_company').value,name:req('f_name'),stage:$('f_stage').value,assignee:$('f_assignee').value};
+  if(m==='contacts'){ Object.assign(v,{type:$('f_type').value,org:$('f_org').value.trim(),phone:$('f_phone').value.trim(),email:$('f_email').value.trim()}); }
+  if(m==='deals'){ v.contact=req('f_contact'); v.value=req('f_value'); Object.assign(v,{cur:$('f_cur').value,close:$('f_close').value}); }
+  if(m==='tickets'){ v.contact=req('f_contact'); Object.assign(v,{priority:$('f_priority').value,desc:$('f_desc').value.trim()}); }
+  if(!ok) return;
+  const was = editing.id==null ? null : D[m].find(x=>x.id===editing.id);
+  const rec = was || {id:++seq}; 
+  const oldStage = was && was.stage;
+  Object.assign(rec,v);
+  if(m==='deals'){ if(isClosedDealStage(v.stage)) rec.closedOn = (oldStage===v.stage&&rec.closedOn)||new Date().toISOString().slice(0,10); else delete rec.closedOn; }
+  if(!was) D[m].push(rec);
+  const msg = was ? `${MODS[m].one} updated` : `${MODS[m].one} added to ${rec.stage}`;
+  closeDrawer(); render(); toast(msg);
+}
+
+/* ---------- CRM Stage Configuration popup ---------- */
+let cfgState = null; // {mode:'list'|'detail', company, tab, draft:{templateName,contacts,deals,tickets}, err:''}
+const trashSvg = '<svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg>';
+const backSvg = '<svg viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>';
+const saveSvg = '<svg viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>';
+const resetSvg = '<svg viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 102.13-9.36L1 10"/></svg>';
+
+function cloneCfg(co){
+  const src = STAGE_CFG[co];
+  const cp = arr => arr.map((s,i)=>({sid:s.sid,orig:s.n,seq:i+1,n:s.n,c:s.c,core:!!s.core,prob:s.prob??50}));
+  return {templateName:src.templateName,contacts:cp(src.contacts),deals:cp(src.deals),tickets:cp(src.tickets)};
+}
+function usedCount(co,m,origName){
+  if(!origName) return 0;
+  return D[m].filter(r=>r.company===co && r.stage===origName).length;
+}
+function openStageCfg(){
+  if(!canConfigStages()){ toast('You do not have rights to configure stages.'); return; }
+  togglePanel(false);
+  cfgState = {mode:'list', company:null, tab:S.module, draft:null, err:''};
+  $('cfgOvl').classList.add('show');
+  $('cfgBtn').classList.add('on');
+  renderStageCfg();
+}
+function openCfgDetail(co){
+  if(!cfgState) return;
+  if(role().company && co!==role().company) return;
+  cfgState.mode = 'detail';
+  cfgState.company = co;
+  cfgState.tab = S.module;
+  cfgState.draft = cloneCfg(co);
+  cfgState.err = '';
+  renderStageCfg();
+}
+function backToCfgList(){
+  if(!cfgState) return;
+  cfgState.mode = 'list';
+  cfgState.company = null;
+  cfgState.draft = null;
+  cfgState.err = '';
+  renderStageCfg();
+}
+function closeStageCfg(){
+  $('cfgOvl').classList.remove('show');
+  $('cfgBtn').classList.remove('on');
+  cfgState = null;
+}
+function switchCfgTab(t){
+  if(!cfgState || cfgState.mode!=='detail') return;
+  cfgState.tab = t; cfgState.err = '';
+  renderStageCfg();
+}
+function switchCfgCompany(co){
+  if(!cfgState || cfgState.mode!=='detail' || role().company) return;
+  cfgState.company = co; cfgState.draft = cloneCfg(co); cfgState.err = '';
+  renderStageCfg();
+}
+function resetStageCfg(){
+  if(!cfgState || cfgState.mode!=='detail') return;
+  cfgState.draft = cloneCfg(cfgState.company); cfgState.err = '';
+  renderStageCfg();
+  toast('Stage changes reset');
+}
+function addCfgStage(m){
+  if(!cfgState || cfgState.mode!=='detail') return;
+  const list = cfgState.draft[m];
+  const palette = ['#2f7de1','#8e5bd6','#f08c1f','#22a559','#e8683a','#17a2b8','#6f42c1'];
+  list.push({sid:sidSeq++,orig:'',seq:list.length+1,n:'',c:palette[list.length%palette.length],core:false,prob:50});
+  cfgState.err = '';
+  renderStageCfg();
+}
+function delCfgStage(m,idx){
+  if(!cfgState || cfgState.mode!=='detail') return;
+  const list = cfgState.draft[m], row = list[idx];
+  if(!row) return;
+  if(row.core){
+    cfgState.err = 'Core stages (Lead, Customer) cannot be deleted, only rearranged.';
+    renderStageCfg(); return;
+  }
+  if(usedCount(cfgState.company,m,row.orig) > 0){
+    cfgState.err = 'This stage cannot be deleted because it is currently assigned to existing records. Please reassign those records to a different stage first.';
+    renderStageCfg(); return;
+  }
+  if(list.length <= 1){
+    cfgState.err = 'At least one stage is required.';
+    renderStageCfg(); return;
+  }
+  list.splice(idx,1);
+  list.forEach((s,i)=>s.seq=i+1);
+  cfgState.err = '';
+  renderStageCfg();
+}
+function updateCfgField(m,idx,field,val){
+  if(!cfgState || cfgState.mode!=='detail') return;
+  const row = cfgState.draft[m][idx];
+  if(!row) return;
+  row[field] = (field==='seq' || field==='prob') ? Number(val) : val;
+}
+function renderStageCfg(){
+  if(!cfgState) return;
+  const isCompany = !!role().company;
+  const mods = allowed();
+  if(cfgState.mode==='list'){
+    $('cfgTitle').textContent = 'CRM Stage Configuration';
+    $('cfgTabs').style.display = 'none';
+    const cos = isCompany ? [role().company] : COMPANIES;
+    const head = isCompany
+      ? `<tr><th>Name</th>${mods.map(m=>`<th>${MODS[m].label.replace(/s$/,'')} Stages</th>`).join('')}</tr>`
+      : `<tr><th>Reseller</th><th>Company</th><th>Name</th>${mods.map(m=>`<th>${MODS[m].label.replace(/s$/,'')} Stages</th>`).join('')}</tr>`;
+    const body = cos.map(co=>{
+      const cfg = STAGE_CFG[co];
+      const counts = mods.map(m=>`<td>${cfg[m].length}</td>`).join('');
+      return isCompany
+        ? `<tr onclick="openCfgDetail('${esc(co)}')"><td>${esc(cfg.templateName)}</td>${counts}</tr>`
+        : `<tr onclick="openCfgDetail('${esc(co)}')"><td>${esc(RESELLERS[co]||'Demo Reseller')}</td><td>${esc(co)}</td><td>${esc(cfg.templateName)}</td>${counts}</tr>`;
+    }).join('');
+    $('cfgBody').innerHTML = `<table class="cfg-list-tbl"><thead>${head}</thead><tbody>${body}</tbody></table>`;
+    $('cfgFoot').innerHTML = `<span class="hint">Click a template row to configure its stages</span><span class="sp"></span><span class="hint">1-${cos.length} (${cos.length})</span>`;
+    return;
+  }
+
+  $('cfgTitle').textContent = 'CRM Stage Configuration Template';
+  $('cfgTabs').style.display = '';
+  const tabs = [{k:'template',l:'Template'},...mods.map(m=>({k:m,l:MODS[m].tab}))];
+  $('cfgTabs').innerHTML = tabs.map(t=>`<button class="cfg-tab ${cfgState.tab===t.k?'active':''}" onclick="switchCfgTab('${t.k}')">${t.l}</button>`).join('');
+  const errHtml = `<div class="cfg-err ${cfgState.err?'show':''}">${esc(cfgState.err)}</div>`;
+  let hint = '';
+  if(cfgState.tab==='template'){
+    const lock = isCompany ? 'disabled' : '';
+    hint = isCompany ? 'Company is fixed to your login' : 'Each company has its own master stage configuration';
+    $('cfgBody').innerHTML = errHtml + `<div class="cfg-tpl">
+      <div class="cfg-trow"><label>Company<i>*</i> :</label><select ${lock} onchange="switchCfgCompany(this.value)">${opt(COMPANIES,cfgState.company)}</select></div>
+      <div class="cfg-trow"><label>Template Name<i>*</i> :</label><input type="text" value="${esc(cfgState.draft.templateName)}" oninput="cfgState.draft.templateName=this.value"></div>
+    </div>`;
+  } else {
+    const m = cfgState.tab, list = cfgState.draft[m], isDeals = m === 'deals';
+    hint = `Editing ${cfgState.company} · Row 1 is the default stage`;
+    const rowsHtml = list.map((s,i)=>{
+      const u = usedCount(cfgState.company,m,s.orig);
+      const uStr = String(u).padStart(2,'0');
+      return `<tr>
+        <td style="width:120px"><input type="number" min="1" max="${list.length}" value="${s.seq}" oninput="updateCfgField('${m}',${i},'seq',this.value)"></td>
+        <td><input type="text" value="${esc(s.n)}" placeholder="Stage name" oninput="updateCfgField('${m}',${i},'n',this.value)"></td>
+        ${isDeals ? `<td style="width:100px"><input type="number" min="0" max="100" value="${s.prob??50}" oninput="updateCfgField('${m}',${i},'prob',this.value)"></td>` : ''}
+        <td style="width:90px"><input class="cfg-color" type="color" value="${s.c}" oninput="updateCfgField('${m}',${i},'c',this.value)"></td>
+        <td style="width:80px">${uStr}</td>
+        <td style="width:44px"><button class="cfg-del" title="Delete stage" onclick="delCfgStage('${m}',${i})">${trashSvg}</button></td>
+      </tr>`;
+    }).join('');
+    $('cfgBody').innerHTML = errHtml
+      + `<button class="cfg-add" onclick="addCfgStage('${m}')">Add New Stage <b>+</b></button>`
+      + `<table class="cfg-tbl"><thead><tr><th>Sequence No.</th><th>Stage Name<i>*</i></th>${isDeals?'<th>Win Prob %</th>':''}<th>Color</th><th>Used In</th><th></th></tr></thead><tbody>${rowsHtml}</tbody></table>`;
+  }
+  $('cfgFoot').innerHTML = `<button class="cfg-ibtn back" title="Back to list" onclick="backToCfgList()">${backSvg}</button>`
+    + `<button class="cfg-ibtn" title="Save" onclick="saveStageCfg()">${saveSvg}</button>`
+    + `<button class="cfg-ibtn" title="Reset" onclick="resetStageCfg()">${resetSvg}</button>`
+    + `<span class="hint">${esc(hint)}</span>`;
+}
+function saveStageCfg(){
+  if(!cfgState || cfgState.mode!=='detail' || !canConfigStages()) return;
+  const co = cfgState.company, d = cfgState.draft;
+  if(!String(d.templateName||'').trim()){
+    cfgState.tab='template'; cfgState.err='Template Name is required.'; renderStageCfg(); return;
+  }
+  const mods = allowed();
+  for(const m of mods){
+    const list = d[m];
+    const seqs = list.map(s=>Number(s.seq));
+    const sorted = [...seqs].sort((a,b)=>a-b);
+    const validSeq = sorted.every((v,i)=>Number.isInteger(v) && v===i+1);
+    if(!validSeq){
+      cfgState.tab=m; cfgState.err='The sequence number must be in order.'; renderStageCfg(); return;
+    }
+    const seen = new Set();
+    for(const s of list){
+      const nm = String(s.n||'').trim();
+      if(!nm){ cfgState.tab=m; cfgState.err=`Stage Name is required in ${MODS[m].tab}.`; renderStageCfg(); return; }
+      const key = nm.toLowerCase();
+      if(seen.has(key)){ cfgState.tab=m; cfgState.err=`Duplicate stage name "${nm}" in ${MODS[m].tab}.`; renderStageCfg(); return; }
+      seen.add(key);
+      if(m==='deals' && (!Number.isFinite(Number(s.prob)) || Number(s.prob)<0 || Number(s.prob)>100)){
+        cfgState.tab=m; cfgState.err=`Win Prob % for "${nm}" must be between 0 and 100.`; renderStageCfg(); return;
+      }
+    }
+  }
+  // Commit changes and propagate stage renames for this company
+  STAGE_CFG[co].templateName = d.templateName.trim();
+  for(const m of mods){
+    const ordered = [...d[m]].sort((a,b)=>a.seq-b.seq);
+    const renames = new Map();
+    ordered.forEach(s=>{ const nm=s.n.trim(); if(s.orig && s.orig!==nm) renames.set(s.orig,nm); });
+    if(renames.size){
+      D[m].forEach(r=>{ if(r.company===co && renames.has(r.stage)) r.stage = renames.get(r.stage); });
+    }
+    STAGE_CFG[co][m] = ordered.map(s=>({sid:s.sid,n:s.n.trim(),c:s.c,core:!!s.core,prob:Number(s.prob??50)}));
+  }
+  backToCfgList();
+  render();
+  toast(`Stage configuration saved for ${co}`);
+}
+
+let tt; function toast(t){ const e=$('toast'); e.textContent=t; e.classList.add('show'); clearTimeout(tt); tt=setTimeout(()=>e.classList.remove('show'),2600); }
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ closeDrawer(); closeStageCfg(); togglePanel(false);} });
+init();
+</script>
+</body>
+</html>
